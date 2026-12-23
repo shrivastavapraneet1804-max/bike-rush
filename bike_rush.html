@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>CHROMA RUSH — Solar Horizon Motorcycle Arcade</title>
 <style>
   :root {
@@ -19,11 +22,11 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    position: fixed; inset: 0; width: 100vw; height: 100%; height: 100dvh; overflow: hidden;
     background: var(--bg); color: var(--text); font-family: var(--font);
     touch-action: none;
   }
-  #game-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #game-wrap { position: fixed; inset: 0; width: 100vw; height: 100%; height: 100dvh; overflow: hidden; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #gl-canvas { z-index: 1; }
   #fx-canvas { z-index: 2; pointer-events: none; }
@@ -292,11 +295,42 @@
   }
   .btn-sec:hover { background: rgba(255,255,255,0.14); }
 
-  @media (max-width: 600px) {
+  .fs-btn {
+    background: rgba(0, 180, 255, 0.22); border: 1px solid rgba(0, 229, 255, 0.55);
+    color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(8px);
+    transition: background 0.15s, transform 0.12s;
+  }
+  .fs-btn:hover { background: rgba(0, 200, 255, 0.36); }
+  .fs-btn:active { transform: scale(0.95); }
+
+  @media (max-width: 600px) and (orientation: portrait) {
     .mode-row { grid-template-columns: 1fr; }
     .nav-bar { grid-template-columns: repeat(2, 1fr); }
-    .hud-center-bars { max-width: 160px; }
+    .hud-center-bars { max-width: 150px; }
     .touch-hint { display: none; }
+  }
+  @media (max-height: 540px) {
+    .brand-header { top: max(8px, env(safe-area-inset-top)); }
+    .brand-kicker { font-size: 9px; margin-bottom: 2px; }
+    .brand-title { font-size: clamp(24px, 5.5vw, 40px); }
+    .brand-sub { display: none; }
+    #menu-screen { padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
+    .menu-shell { gap: 8px; max-width: 680px; }
+    .mode-row { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mode-card { padding: 7px 10px; }
+    .mode-card .mc-desc { display: none; }
+    .btn-play { padding: 10px 18px; font-size: 15px; }
+    .nav-bar { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .nav-btn { padding: 7px 6px; font-size: 11px; }
+    .hud-score { font-size: 22px; }
+    .hud-center-bars { max-width: 210px; }
+    .touch-hint { display: none; }
+    #garage-screen .modal-card { max-height: 62dvh; }
+    .modal-card { max-height: 90dvh; }
+    .modal-head { padding: 9px 14px; }
+    .modal-body { padding: 10px 14px; gap: 10px; }
   }
 </style>
 </head>
@@ -330,6 +364,9 @@
         <div class="bar-wrap" style="height:7px"><div class="bar-fill" id="boost-fill" style="width:0%"></div></div>
       </div>
       <div class="hud-actions">
+        <button class="icon-btn" id="btn-fs-hud" title="Fullscreen Landscape" aria-label="Fullscreen Landscape">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
         <button class="icon-btn" id="btn-mute-hud" title="Toggle Audio" aria-label="Toggle Audio">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
@@ -356,6 +393,10 @@
 
   <!-- Wallet Chip (visible in menus) -->
   <div class="top-wallet" id="top-wallet">
+    <button class="fs-btn" id="btn-fs-menu" title="Enter Fullscreen Landscape">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      <span id="btn-fs-label">FULLSCREEN</span>
+    </button>
     <div class="wallet-chip best" id="wallet-best">BEST 0</div>
     <div class="wallet-chip" id="wallet-shards">&#9670; 0</div>
   </div>
@@ -705,7 +746,7 @@
         missions: [],
         missionTier: 0,
         stats: { runs: 0, nearMisses: 0, cells: 0, boosts: 0, dailyRuns: 0 },
-        settings: { sound: true, quality: 'high', tilt: false, tiltSens: 1.0, showHint: true }
+        settings: { sound: true, quality: 'high', tilt: false, tiltSens: 1.0, showHint: true, autoFullscreen: true }
       };
     },
     load() {
@@ -1881,8 +1922,43 @@
     tiltGamma: 0,
     lastTime: 0,
 
+    enterFullscreenLandscape() {
+      try {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          const p = req.call(el);
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } else if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (_) {}
+    },
+
+    toggleFullscreenLandscape() {
+      try {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isFs) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit) exit.call(document);
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (_) {}
+          }
+        } else {
+          this.enterFullscreenLandscape();
+        }
+      } catch (_) {}
+    },
+
     startRun(modeOverride = null, regionOverride = null) {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (SaveSystem.data.settings.autoFullscreen) this.enterFullscreenLandscape();
       AudioEngine.init();
       this.mode = modeOverride || SaveSystem.data.selectedMode || 'classic';
       const startRegion = regionOverride !== null ? regionOverride : (this.mode === 'classic' ? SaveSystem.data.selectedRegion : 0);
@@ -2060,11 +2136,13 @@
       const dprCap = SaveSystem.data.settings.quality === 'low' ? 1.0 : (SaveSystem.data.settings.quality === 'medium' ? 1.5 : Math.min(window.devicePixelRatio || 1, 2));
       const glCanvas = document.getElementById('gl-canvas');
       const fxCanvas = document.getElementById('fx-canvas');
-      const w = Math.floor(glCanvas.clientWidth * dprCap);
-      const h = Math.floor(glCanvas.clientHeight * dprCap);
-      if (glCanvas.width !== w || glCanvas.height !== h) {
+      const cssW = Math.max(1, glCanvas.clientWidth || window.innerWidth);
+      const cssH = Math.max(1, glCanvas.clientHeight || window.innerHeight);
+      const w = Math.floor(cssW * dprCap);
+      const h = Math.floor(cssH * dprCap);
+      if (glCanvas.width !== w || glCanvas.height !== h || fxCanvas.width !== cssW || fxCanvas.height !== cssH) {
         glCanvas.width = w; glCanvas.height = h;
-        fxCanvas.width = glCanvas.clientWidth; fxCanvas.height = glCanvas.clientHeight;
+        fxCanvas.width = cssW; fxCanvas.height = cssH;
       }
 
       if (this.state === 'playing') {
@@ -2277,6 +2355,15 @@
       });
 
       // HUD & Pause / Game Over buttons
+      document.getElementById('btn-fs-menu').addEventListener('click', () => Game.toggleFullscreenLandscape());
+      document.getElementById('btn-fs-hud').addEventListener('click', () => Game.toggleFullscreenLandscape());
+      const syncFsLabel = () => {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        const lbl = document.getElementById('btn-fs-label');
+        if (lbl) lbl.textContent = isFs ? 'EXIT FS' : 'FULLSCREEN';
+      };
+      document.addEventListener('fullscreenchange', syncFsLabel);
+      document.addEventListener('webkitfullscreenchange', syncFsLabel);
       document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
       document.getElementById('btn-mute-hud').addEventListener('click', () => {
         SaveSystem.data.settings.sound = !SaveSystem.data.settings.sound;
@@ -2641,6 +2728,7 @@
           DeviceOrientationEvent.requestPermission().catch(() => {});
         }
       });
+      addToggle('Auto Fullscreen Landscape', 'Automatically enter fullscreen landscape when starting a run.', 'autoFullscreen');
       addToggle('Controls Hint Bar', 'Show keyboard & touch guide at bottom of HUD.', 'showHint');
 
       // Graphics Quality
