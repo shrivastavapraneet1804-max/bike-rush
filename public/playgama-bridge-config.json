@@ -1,0 +1,10 @@
+{
+  "device": {
+    "orientation": "landscape"
+  },
+  "advertisement": {
+    "interstitial": {
+      "preloadOnStart": true
+    }
+  }
+}

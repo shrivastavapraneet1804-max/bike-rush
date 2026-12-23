@@ -1,0 +1,12 @@
+{
+  "name": "bike-rush",
+  "version": "1.0.0",
+  "description": "BIKE RUSH (CHROMA RUSH) — Solar Horizon Motorcycle Arcade",
+  "type": "module",
+  "scripts": {
+    "build:playgama": "node scripts/build-playgama.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
