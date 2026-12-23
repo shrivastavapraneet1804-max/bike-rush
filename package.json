@@ -4,7 +4,9 @@
   "description": "BIKE RUSH (CHROMA RUSH) — Solar Horizon Motorcycle Arcade",
   "type": "module",
   "scripts": {
-    "build:playgama": "node scripts/build-playgama.mjs"
+    "start": "npx serve public",
+    "build:playgama": "node scripts/build-playgama.mjs",
+    "build:poki": "node scripts/build-poki.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
