@@ -12,6 +12,7 @@ const ZIP_PATH = path.join(ROOT, 'bike-rush-playgama.zip');
 function listFilesRecursive(dir, base = dir) {
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'poki' && dir === PUBLIC_DIR) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...listFilesRecursive(full, base));
