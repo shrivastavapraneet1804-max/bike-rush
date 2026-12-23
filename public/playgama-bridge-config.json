@@ -1,6 +1,7 @@
 {
   "device": {
-    "orientation": "landscape"
+    "useBuiltInOrientationPopup": true,
+    "supportedOrientations": ["landscape"]
   },
   "advertisement": {
     "interstitial": {

@@ -752,7 +752,7 @@
     },
     load(externalRaw = null) {
       let raw = externalRaw;
-      if (!raw && typeof window.bridge === 'undefined') {
+      if (!raw && !bridgeReady) {
         try { raw = localStorage.getItem(SAVE_KEY); } catch (_) {}
       }
       const def = this.defaultData();
@@ -772,7 +772,7 @@
     },
     save() {
       const serialized = JSON.stringify(this.data);
-      if (typeof window.bridge !== 'undefined' && window.bridge?.storage?.set) {
+      if (bridgeReady && window.bridge?.isInitialized && window.bridge?.storage?.set) {
         try {
           Promise.resolve(window.bridge.storage.set(SAVE_KEY, serialized)).catch(() => {});
         } catch (_) {}
@@ -1951,23 +1951,38 @@
     tiltGamma: 0,
     lastTime: 0,
 
-    enterFullscreenLandscape() {
+    enterFullscreenLandscape(fromUserClick = false) {
       try {
         const el = document.documentElement;
         const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
         if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-          const p = req.call(el);
+          let p;
+          try {
+            p = req.call(el, { navigationUI: 'hide' });
+          } catch (_) {
+            p = req.call(el);
+          }
           if (p && typeof p.then === 'function') {
             p.then(() => {
               if (screen.orientation && screen.orientation.lock) {
                 screen.orientation.lock('landscape').catch(() => {});
               }
-            }).catch(() => {});
+            }).catch(() => {
+              if (fromUserClick && typeof UI !== 'undefined') {
+                UI.toast('FULLSCREEN', 'Rotate your device to landscape for full view.');
+              }
+            });
           }
         } else if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
+        } else if (fromUserClick && typeof UI !== 'undefined') {
+          UI.toast('FULLSCREEN', 'Rotate your device to landscape for full view.');
         }
-      } catch (_) {}
+      } catch (_) {
+        if (fromUserClick && typeof UI !== 'undefined') {
+          UI.toast('FULLSCREEN', 'Rotate your device to landscape for full view.');
+        }
+      }
     },
 
     toggleFullscreenLandscape() {
@@ -1980,7 +1995,7 @@
             try { screen.orientation.unlock(); } catch (_) {}
           }
         } else {
-          this.enterFullscreenLandscape();
+          this.enterFullscreenLandscape(true);
         }
       } catch (_) {}
     },
@@ -2796,7 +2811,7 @@
   let bridgeReady = false;
 
   function showBridgeInterstitial() {
-    if (!bridgeReady || !window.bridge?.advertisement?.showInterstitial) return;
+    if (!bridgeReady || !window.bridge?.isInitialized || !window.bridge?.advertisement?.showInterstitial) return;
     try {
       if (window.bridge.advertisement.isInterstitialSupported === false) return;
       window.bridge.advertisement.showInterstitial();
@@ -2818,11 +2833,14 @@
     try {
       await Promise.race([
         bridge.initialize(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Bridge timeout')), 5000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Bridge timeout')), 12000))
       ]);
+      if (!bridge.isInitialized) return null;
       bridgeReady = true;
 
-      if (typeof bridge.platform?.isAudioEnabled === 'boolean') {
+      if (typeof bridge.platform?.isPlatformAudioEnabled === 'boolean') {
+        audioEnabled = bridge.platform.isPlatformAudioEnabled;
+      } else if (typeof bridge.platform?.isAudioEnabled === 'boolean') {
         audioEnabled = bridge.platform.isAudioEnabled;
       }
       syncAudio();
@@ -2879,7 +2897,8 @@
     }
     requestAnimationFrame(t => {
       Game.step(t);
-      if (bridgeReady) {
+      if (bridgeReady && window.bridge?.isInitialized) {
+        try { window.bridge.setGameLoadingProgress?.(100); } catch (_) {}
         try { window.bridge.platform?.sendMessage?.('game_ready'); } catch (_) {}
       }
     });
